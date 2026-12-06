@@ -162,7 +162,7 @@ The reference generation score is $(A+0.25C)/\sqrt{n_A+n_C}$, where $A$ and $C$ 
 | Generation score alone | `--rank-mix 0` |
 | Given the reference fragment multiset | `--diagnostic oracle-bag` |
 
-### External evaluation on NC149
+### External evaluation on *Nature Communications* data
 
 NCdata contains 149 compounds reported in 13 *Nature Communications* articles.
 
