@@ -161,3 +161,36 @@ The reference generation score is $(A+0.25C)/\sqrt{n_A+n_C}$, where $A$ and $C$ 
 | Smaller search | `--beam 32 --connect-beam 8` or `--beam 16 --connect-beam 4` |
 | Generation score alone | `--rank-mix 0` |
 | Given the reference fragment multiset | `--diagnostic oracle-bag` |
+
+### External evaluation on NC149
+
+NC149 contains 149 compounds reported in 13 *Nature Communications* articles. For each compound, FragNMR-Elucidator generates and ranks candidate structures from the molecular formula and experimental ¹H and ¹³C NMR peak lists. The ¹H peak lists include integrals, multiplicities, and coupling constants when available.
+
+| Test file | Contents |
+| --- | --- |
+| [`inputs.jsonl`](test_NCdata/ncdata/inputs.jsonl) | One record per compound, containing its `sample_id`, molecular formula, and NMR peak lists. |
+| [`truth.csv`](test_NCdata/ncdata/truth.csv) | Reference structures in SMILES format, matched to the inputs by `sample_id` and used to score the ranked candidates. |
+
+Run the following command from the repository root. The example uses the local NMRexp checkpoint and its corresponding fragment catalog. To evaluate your own checkpoint, set `--checkpoint` to its path and `--catalog` to the fragment catalog used during training.
+
+```bash
+python test_NCdata/test.py \
+  --input test_NCdata/ncdata/inputs.jsonl \
+  --truth test_NCdata/ncdata/truth.csv \
+  --checkpoint data/checkpoints/nmrexp/last.pt \
+  --catalog data/processed/overall_3000_hard_candidates/catalog.pt \
+  --device cuda:0 \
+  --out test_NCdata/runs
+```
+
+For CPU inference, use `--device cpu`.
+
+Results are written to `test_NCdata/runs/`:
+
+| Output file | Contents |
+| --- | --- |
+| `metrics/summary.csv` | Hit@k and Tani@k for k = 1, 3, 5, and 10 across all evaluated compounds. |
+| `metrics/top10.csv` | Up to ten distinct candidates per compound, with their ranks, SMILES, and Tanimoto similarities to the reference. |
+| `inference/predictions.jsonl.gz` | The full ranked candidate list and scores for each compound. |
+
+Hit@k is the fraction of compounds for which at least one of the top k candidates matches the reference 2D connectivity. Tani@k is the mean, across compounds, of the highest Tanimoto similarity to the reference among the top k candidates, calculated using 2,048-bit ECFP4 fingerprints.
